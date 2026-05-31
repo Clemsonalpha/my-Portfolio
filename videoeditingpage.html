@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Video Editing — Alex Mensah</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0a0f;
+        --bg2: #111118;
+        --surface: #16161f;
+        --surface2: #1e1e2a;
+        --border: rgba(255, 255, 255, 0.07);
+        --accent: #4fd9ff;
+        --accent2: #ffd700;
+        --text: #eeeef5;
+        --text2: #9090a8;
+        --text3: #5a5a72;
+        --glow: rgba(79, 217, 255, 0.18);
+        --font-display: "Syne", sans-serif;
+        --font-mono: "DM Mono", monospace;
+        --font-serif: "Fraunces", serif;
+        --r: 16px;
+        --r2: 24px;
+        --transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      [data-theme="light"] {
+        --bg: #f5f5f0;
+        --bg2: #eeede8;
+        --surface: #fff;
+        --surface2: #f0efe9;
+        --border: rgba(0, 0, 0, 0.08);
+        --accent: #0077aa;
+        --accent2: #aa7700;
+        --text: #111118;
+        --text2: #44445a;
+        --text3: #9090a8;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-display);
+        overflow-x: hidden;
+        cursor: none;
+      }
+      ::selection {
+        background: var(--accent);
+        color: #000;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button {
+        cursor: none;
+        border: none;
+        background: none;
+        font-family: inherit;
+      }
+      #cursor {
+        position: fixed;
+        z-index: 9999;
+        pointer-events: none;
+        width: 12px;
+        height: 12px;
+        background: var(--accent);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        mix-blend-mode: difference;
+      }
+      #cursor-ring {
+        position: fixed;
+        z-index: 9998;
+        pointer-events: none;
+        width: 40px;
+        height: 40px;
+        border: 1.5px solid var(--accent);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        transition:
+          width 0.4s,
+          height 0.4s;
+        opacity: 0.5;
+      }
+      body.cursor-hover #cursor {
+        width: 24px;
+        height: 24px;
+      }
+      body.cursor-hover #cursor-ring {
+        width: 60px;
+        height: 60px;
+        opacity: 0.2;
+      }
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 clamp(20px, 5vw, 60px);
+        background: rgba(10, 10, 15, 0.85);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--border);
+      }
+      [data-theme="light"] nav {
+        background: rgba(245, 245, 240, 0.85);
+      }
+      .nav-logo {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--accent);
+      }
+      .nav-back {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--text2);
+        transition: color 0.2s;
+      }
+      .nav-back:hover {
+        color: var(--accent);
+      }
+      #theme-toggle {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text2);
+        font-size: 1rem;
+        transition: all 0.2s;
+      }
+
+      .page-hero {
+        min-height: 60vh;
+        display: flex;
+        align-items: flex-end;
+        padding: 140px clamp(20px, 6vw, 80px) 80px;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--bg), var(--surface));
+      }
+      .page-hero::before {
+        content: "VIDEO";
+        position: absolute;
+        right: -2%;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: clamp(8rem, 20vw, 18rem);
+        font-weight: 800;
+        color: transparent;
+        -webkit-text-stroke: 1px var(--border);
+        line-height: 1;
+        pointer-events: none;
+        font-family: var(--font-display);
+      }
+      .scanlines {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.03;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          #fff 2px,
+          #fff 4px
+        );
+      }
+      .page-eyebrow {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.2em;
+        color: var(--accent);
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+      }
+      .page-title {
+        font-size: clamp(3rem, 8vw, 6.5rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        margin-bottom: 1.2rem;
+      }
+      .page-sub {
+        color: var(--text2);
+        font-size: 1rem;
+        max-width: 500px;
+        line-height: 1.7;
+        font-family: var(--font-serif);
+        font-style: italic;
+      }
+
+      .reel-section {
+        padding: clamp(60px, 10vw, 120px) clamp(20px, 6vw, 80px);
+      }
+      .section-label {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 2rem;
+      }
+      .section-label::before {
+        content: "";
+        width: 30px;
+        height: 1px;
+        background: var(--accent);
+      }
+
+      .showreel {
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 3rem;
+        cursor: none;
+      }
+      .showreel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, #060a20, #0a1530);
+      }
+      .play-btn {
+        position: relative;
+        z-index: 1;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        padding-left: 6px;
+        box-shadow: 0 0 60px var(--glow);
+        transition:
+          transform 0.3s var(--transition),
+          box-shadow 0.3s;
+      }
+      .showreel:hover .play-btn {
+        transform: scale(1.1);
+        box-shadow: 0 0 80px var(--glow);
+      }
+      .reel-label {
+        position: absolute;
+        bottom: 1.5rem;
+        left: 2rem;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.1em;
+        color: rgba(255, 255, 255, 0.5);
+        z-index: 1;
+      }
+
+      .projects-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5px;
+        background: var(--border);
+        border: 1px solid var(--border);
+        border-radius: var(--r2);
+        overflow: hidden;
+      }
+      .video-project {
+        background: var(--surface);
+        padding: 2rem;
+        display: grid;
+        grid-template-columns: 80px 1fr auto;
+        gap: 1.5rem;
+        align-items: center;
+        transition: background 0.2s;
+        cursor: none;
+      }
+      @media (max-width: 600px) {
+        .video-project {
+          grid-template-columns: 1fr;
+          gap: 1rem;
+        }
+      }
+      .video-project:hover {
+        background: var(--surface2);
+      }
+      .vp-thumb {
+        width: 80px;
+        height: 56px;
+        border-radius: 8px;
+        background: var(--surface2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+      @media (max-width: 600px) {
+        .vp-thumb {
+          width: 100%;
+          height: 100px;
+        }
+      }
+      .vp-title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin-bottom: 0.3rem;
+      }
+      .vp-meta {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        color: var(--text3);
+        letter-spacing: 0.08em;
+      }
+      .vp-tag {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        padding: 4px 12px;
+        border-radius: 100px;
+        background: rgba(79, 217, 255, 0.08);
+        border: 1px solid rgba(79, 217, 255, 0.2);
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      @media (max-width: 600px) {
+        .vp-tag {
+          align-self: flex-start;
+        }
+      }
+
+      .tools-section {
+        padding: clamp(60px, 8vw, 100px) clamp(20px, 6vw, 80px);
+        background: var(--bg2);
+      }
+      .tools-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1px;
+        background: var(--border);
+        border: 1px solid var(--border);
+        border-radius: var(--r2);
+        overflow: hidden;
+        margin-top: 2rem;
+      }
+      .tool-item {
+        background: var(--surface);
+        padding: 2rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8rem;
+        text-align: center;
+        transition: background 0.2s;
+      }
+      .tool-item:hover {
+        background: var(--surface2);
+      }
+      .tool-icon {
+        font-size: 2rem;
+      }
+      .tool-name {
+        font-weight: 700;
+        font-size: 0.9rem;
+      }
+      .tool-type {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        color: var(--text3);
+      }
+
+      .cta-section {
+        padding: clamp(80px, 12vw, 140px) clamp(20px, 6vw, 80px);
+        text-align: center;
+      }
+      .cta-title {
+        font-size: clamp(2rem, 5vw, 4rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin-bottom: 1rem;
+      }
+      .cta-sub {
+        color: var(--text2);
+        margin-bottom: 2.5rem;
+        font-size: 0.95rem;
+      }
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 14px 28px;
+        background: var(--accent);
+        color: #000;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 0.82rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border-radius: 100px;
+        transition: all 0.3s var(--transition);
+        box-shadow: 0 0 30px var(--glow);
+      }
+      .btn-primary:hover {
+        transform: translateY(-2px);
+      }
+
+      footer {
+        padding: 2rem clamp(20px, 6vw, 80px);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      .footer-copy {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--text3);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cursor"></div>
+    <div id="cursor-ring"></div>
+
+    <nav>
+      <div class="nav-logo">AM.dev</div>
+      <a href="index.html" class="nav-back">← Back to Portfolio</a>
+      <button id="theme-toggle" aria-label="Toggle theme">☀️</button>
+    </nav>
+
+    <div class="page-hero">
+      <div class="scanlines"></div>
+      <div style="position: relative; z-index: 1">
+        <p class="page-eyebrow">04b — Discipline</p>
+        <h1 class="page-title">Video<br />Editing</h1>
+        <p class="page-sub">
+          Motion storytelling, brand reels, and social-first content. Cut with
+          intention — always rhythmic, always purposeful.
+        </p>
+      </div>
+    </div>
+
+    <section class="reel-section">
+      <div class="section-label">Showreel 2024</div>
+      <div class="showreel">
+        <div class="play-btn">▶</div>
+        <div class="reel-label">01:42 · HD · 2024</div>
+      </div>
+
+      <div class="section-label">Selected Projects</div>
+      <div class="projects-list">
+        <div class="video-project">
+          <div
+            class="vp-thumb"
+            style="background: linear-gradient(135deg, #0a1520, #103050)"
+          >
+            🎬
+          </div>
+          <div>
+            <div class="vp-title">Nana Brew Brand Film</div>
+            <div class="vp-meta">Craft Beer Brand · 2024 · 2:30 min</div>
+          </div>
+          <span class="vp-tag">Brand Film</span>
+        </div>
+        <div class="video-project">
+          <div
+            class="vp-thumb"
+            style="background: linear-gradient(135deg, #201015, #401030)"
+          >
+            🎵
+          </div>
+          <div>
+            <div class="vp-title">Afrobeats Collective — Live Session</div>
+            <div class="vp-meta">Music · 2024 · 4:15 min</div>
+          </div>
+          <span class="vp-tag">Music Video</span>
+        </div>
+        <div class="video-project">
+          <div
+            class="vp-thumb"
+            style="background: linear-gradient(135deg, #0a2015, #105030)"
+          >
+            🌱
+          </div>
+          <div>
+            <div class="vp-title">Eco Futures — Documentary Short</div>
+            <div class="vp-meta">Documentary · 2023 · 8:00 min</div>
+          </div>
+          <span class="vp-tag">Documentary</span>
+        </div>
+        <div class="video-project">
+          <div
+            class="vp-thumb"
+            style="background: linear-gradient(135deg, #1a1000, #3a2500)"
+          >
+            📱
+          </div>
+          <div>
+            <div class="vp-title">Paystack Product Launch Reel</div>
+            <div class="vp-meta">Tech · 2023 · 0:60 min</div>
+          </div>
+          <span class="vp-tag">Product</span>
+        </div>
+        <div class="video-project">
+          <div
+            class="vp-thumb"
+            style="background: linear-gradient(135deg, #100a20, #20153a)"
+          >
+            ✈️
+          </div>
+          <div>
+            <div class="vp-title">Visit Ghana — Tourism Campaign</div>
+            <div class="vp-meta">Tourism · 2023 · 1:30 min</div>
+          </div>
+          <span class="vp-tag">Campaign</span>
+        </div>
+        <div class="video-project">
+          <div
+            class="vp-thumb"
+            style="background: linear-gradient(135deg, #0a0a1a, #101030)"
+          >
+            🎓
+          </div>
+          <div>
+            <div class="vp-title">KNUST 70th Anniversary Film</div>
+            <div class="vp-meta">Institution · 2022 · 5:00 min</div>
+          </div>
+          <span class="vp-tag">Institutional</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tools-section">
+      <div class="section-label">Tools & Software</div>
+      <div class="tools-grid">
+        <div class="tool-item">
+          <div class="tool-icon">🎞️</div>
+          <div class="tool-name">Premiere Pro</div>
+          <div class="tool-type">NLE Editing</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-icon">🎨</div>
+          <div class="tool-name">DaVinci Resolve</div>
+          <div class="tool-type">Color Grading</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-icon">✨</div>
+          <div class="tool-name">After Effects</div>
+          <div class="tool-type">Motion Graphics</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-icon">🔊</div>
+          <div class="tool-name">Audition</div>
+          <div class="tool-type">Audio</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-icon">🌀</div>
+          <div class="tool-name">Cinema 4D</div>
+          <div class="tool-type">3D Motion</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-section">
+      <h2 class="cta-title">Have a story to tell?</h2>
+      <p class="cta-sub">
+        From brand reels to documentary shorts — let's make it cinematic.
+      </p>
+      <a href="index.html#contact" class="btn-primary">Start a Project →</a>
+    </section>
+
+    <footer>
+      <div class="footer-copy">© 2024 Alex Mensah</div>
+      <a
+        href="index.html"
+        style="
+          font-family: var(--font-mono);
+          font-size: 0.72rem;
+          color: var(--text3);
+        "
+        >← Main Portfolio</a
+      >
+    </footer>
+
+    <script>
+      (function () {
+        const s = localStorage.getItem("theme") || "dark";
+        document.documentElement.setAttribute("data-theme", s);
+        document.getElementById("theme-toggle").textContent =
+          s === "dark" ? "☀️" : "🌙";
+      })();
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const c = document.documentElement.getAttribute("data-theme"),
+          n = c === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", n);
+        localStorage.setItem("theme", n);
+        document.getElementById("theme-toggle").textContent =
+          n === "dark" ? "☀️" : "🌙";
+      });
+      const cursor = document.getElementById("cursor"),
+        ring = document.getElementById("cursor-ring");
+      let cx = 0,
+        cy = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        cx = e.clientX;
+        cy = e.clientY;
+        cursor.style.left = cx + "px";
+        cursor.style.top = cy + "px";
+      });
+      function animRing() {
+        rx += (cx - rx) * 0.12;
+        ry += (cy - ry) * 0.12;
+        ring.style.left = rx + "px";
+        ring.style.top = ry + "px";
+        requestAnimationFrame(animRing);
+      }
+      animRing();
+      document
+        .querySelectorAll("a,button,.video-project,.showreel")
+        .forEach((el) => {
+          el.addEventListener("mouseenter", () =>
+            document.body.classList.add("cursor-hover"),
+          );
+          el.addEventListener("mouseleave", () =>
+            document.body.classList.remove("cursor-hover"),
+          );
+        });
+    </script>
+  </body>
+</html>
